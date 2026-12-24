@@ -18,6 +18,12 @@ RemoteFinder 是 macOS 原生 SFTP 檔案瀏覽器。它會從 `~/.ssh/config` �
 - 遠端主機須啟用 SFTP，且 `~/.ssh/config` 中的主機別名須能解析到可連線的位址、登入帳號與 `IdentityFile`。目前僅支援未設通關密語的 Ed25519 私鑰。
 - 連線時會查核 `known_hosts`。首次遇到未知的主機金鑰時，請核對畫面上的指紋再信任。信任紀錄儲存在 RemoteFinder 專用的清單。
 
+## 安裝
+
+1. 從[最新版本](https://github.com/EggMaster0906/RemoteFinder/releases/latest)下載 DMG。
+2. 開啟 DMG，將 RemoteFinder 拖到「應用程式」。
+3. 開啟 RemoteFinder。App 採 ad-hoc 簽章，未經 Apple 公證，首次開啟時會被 macOS 阻擋。請到「系統設定 → 隱私權與安全性」，按「強制打開」。
+
 ## 從原始碼建置
 
 開發環境使用 Xcode 27.3（Swift 6.3）和 XcodeGen。在儲存庫根目錄產生並開啟專案。

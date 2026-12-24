@@ -23,6 +23,12 @@ The app interface and the project documentation are currently in Traditional Chi
 
 RemoteFinder checks each host key against `known_hosts` when it connects. If a host key is unknown, compare the fingerprint shown on screen before you trust it. RemoteFinder keeps trusted keys in its own list and never writes to `~/.ssh`.
 
+## Install
+
+1. Download the DMG from the [latest release](https://github.com/EggMaster0906/RemoteFinder/releases/latest).
+2. Open the DMG and drag RemoteFinder to Applications.
+3. Open RemoteFinder. The app is ad-hoc signed and not notarized by Apple, so macOS blocks it the first time. To allow it, go to System Settings → Privacy & Security and click Open Anyway.
+
 ## Build from source
 
 You need Xcode 27.3 (Swift 6.3) and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Generate and open the project from the repository root:
