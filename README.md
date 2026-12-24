@@ -1,41 +1,50 @@
 # RemoteFinder
 
-RemoteFinder 是 macOS 原生 SFTP 檔案瀏覽器。它會從 `~/.ssh/config` 讀取已設定的主機別名，讓你開啟遠端資料夾、按空白鍵預覽檔案，並透過 Finder 拖放上下載。
+English | [繁體中文](README.zh-TW.md)
 
-## 功能
+RemoteFinder is a native SFTP file browser for macOS. It reads the host aliases in your `~/.ssh/config`, so you can open remote folders, press Space to preview files, and drag files to and from Finder.
 
-- 以欄位排序、麵包屑和瀏覽記錄在遠端目錄間移動，也能切換 Windows 主機的磁碟。
-- 在側邊欄釘選常用主機，或加入遠端資料夾捷徑。
-- 用 Quick Look 預覽檔案，或雙擊用預設 App 開啟唯讀副本。
-- 在 Finder 與 RemoteFinder 之間拖放檔案和資料夾。傳輸面板可查看進度、取消傳輸和重試失敗項目。
-- 新增資料夾、重新命名、確認後刪除，以及複製遠端路徑。「在此開啟終端機」優先使用 Ghostty，未安裝時使用 macOS 的「終端機」。
+The app interface and the project documentation are currently in Traditional Chinese only.
 
-## 使用條件
+## Features
 
-- macOS 26 或更新版本。
-- 遠端主機須啟用 SFTP，且 `~/.ssh/config` 中的主機別名須能解析到可連線的位址、登入帳號與 `IdentityFile`。目前僅支援未設通關密語的 Ed25519 私鑰。
-- 連線時會查核 `known_hosts`。首次遇到未知的主機金鑰時，請核對畫面上的指紋再信任。信任紀錄儲存在 RemoteFinder 專用的清單。
+- Browse remote folders with sortable columns, a breadcrumb bar, and back/forward history. On Windows hosts, you can also switch drives.
+- Pin the hosts you use most to the sidebar, or add shortcuts to remote folders.
+- Preview files with Quick Look, or double-click to open a read-only copy in the default app.
+- Drag files and folders between Finder and RemoteFinder. The transfer panel shows progress and lets you cancel transfers or retry failed ones.
+- Create folders, rename items, delete items after confirming, and copy remote paths. Deletion is permanent.
+- Open a terminal session in the current remote folder. RemoteFinder uses Ghostty if it is installed, and the macOS Terminal otherwise.
 
-## 從原始碼建置
+## Requirements
 
-開發環境使用 Xcode 27.3（Swift 6.3）和 XcodeGen。在儲存庫根目錄產生並開啟專案。
+- macOS 26 or later.
+- A remote host with SFTP enabled, and an alias in `~/.ssh/config` that resolves to a reachable address, a user name, and an `IdentityFile`.
+- An Ed25519 private key without a passphrase. Password login, passphrase-protected keys, and ssh-agent are not supported.
+
+RemoteFinder checks each host key against `known_hosts` when it connects. If a host key is unknown, compare the fingerprint shown on screen before you trust it. RemoteFinder keeps trusted keys in its own list and never writes to `~/.ssh`.
+
+## Build from source
+
+You need Xcode 27.3 (Swift 6.3) and [XcodeGen](https://github.com/yonaskolb/XcodeGen). Generate and open the project from the repository root:
 
 ```sh
 xcodegen generate
 open RemoteFinder.xcodeproj
 ```
 
-在 Xcode 選取 `RemoteFinder` scheme 並執行。若要打包安裝檔，在儲存庫根目錄執行 `./scripts/make-dmg.sh`。完成後，開啟 `build/RemoteFinder-<版本>.dmg`，將 App 拖到「應用程式」即可安裝。DMG 採 ad-hoc 簽章。
+In Xcode, select the `RemoteFinder` scheme and run it.
 
-## 測試
+To build an installer, run `./scripts/make-dmg.sh` from the repository root. Then open `build/RemoteFinder-<version>.dmg` and drag the app to Applications. The app is ad-hoc signed and not notarized.
 
-從儲存庫根目錄執行單元測試。
+## Tests
+
+Run the unit tests from the repository root:
 
 ```sh
 (cd Packages/RemoteKit && swift test)
 ```
 
-整合測試需要 Docker Compose。測試 SSH 伺服器只監聽 `127.0.0.1:2222`，並使用 `docker/keys/` 內由指令產生的測試金鑰。
+The integration tests need Docker Compose. The test SSH server listens only on `127.0.0.1:2222` and uses test keys that the setup script generates in `docker/keys/`.
 
 ```sh
 ./docker/setup.sh
@@ -44,8 +53,8 @@ docker compose -f docker/compose.yaml up -d --build
 docker compose -f docker/compose.yaml down
 ```
 
-架構、功能規格、開發進度與決策紀錄見 [開發計畫](docs/DEVELOPMENT_PLAN.md)。
+For the architecture, feature specifications, progress, and decision records, see the [development plan](docs/DEVELOPMENT_PLAN.md) (in Traditional Chinese).
 
-## 授權
+## License
 
-RemoteFinder 採用 [MIT 授權](LICENSE)。使用的第三方軟體與其授權條款見 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。
+RemoteFinder is released under the [MIT License](LICENSE). See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for the third-party software it uses and their licenses.
