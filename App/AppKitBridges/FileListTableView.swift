@@ -60,6 +60,7 @@ struct FileListTableView: NSViewRepresentable {
         scroll.autohidesScrollers = true
 
         context.coordinator.table = table
+        context.coordinator.windowState = windowState
         table.quickLook = context.coordinator.quickLook
         table.renameSelected = { [weak coordinator = context.coordinator] in coordinator?.renameSelection() ?? false }
         windowState.fileList = context.coordinator
@@ -119,6 +120,7 @@ struct FileListTableView: NSViewRepresentable {
 
     final class Coordinator: NSObject, NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate, NSTextFieldDelegate {
         weak var table: NSTableView?
+        weak var windowState: WindowState?
         private var browser: BrowserModel?
         private var rows: [BrowserRow] = []
         private var shownVersion = -1
@@ -234,8 +236,9 @@ struct FileListTableView: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, acceptDrop info: any NSDraggingInfo, row: Int,
                        dropOperation operation: NSTableView.DropOperation) -> Bool {
             guard let (directory, files) = uploadTarget(info, row: row, operation: operation),
-                  let browser, let window = tableView.window, let transfers = dragOut?.transfers else { return false }
-            UploadDrop.enqueue(files, into: directory, browser: browser, transfers: transfers, window: window)
+                  let browser, let window = tableView.window, let hosts = windowState?.tab.hosts,
+                  let transfers = dragOut?.transfers else { return false }
+            UploadDrop.enqueue(files, into: directory, browser: browser, hosts: hosts, transfers: transfers, window: window)
             return true
         }
 

@@ -2,7 +2,8 @@ import Foundation
 import Observation
 import RemoteKitCore
 
-/// 側邊欄的主機清單（F1）：alias、釘選、各主機的瀏覽狀態
+/// 所有標籤頁共用的主機資料（F1、F19）：alias、釘選、連線狀態、側邊欄資料夾。
+/// 瀏覽狀態由各標籤頁的 `BrowserTab` 持有
 @MainActor
 @Observable
 public final class HostListModel {
@@ -13,11 +14,11 @@ public final class HostListModel {
 
     @ObservationIgnored public let manager: SessionManager
     @ObservationIgnored private let defaults: UserDefaults
-    /// 每台主機一個瀏覽狀態，切換主機時保留位置。
-    /// 不直接觀察：`browser(for:)` 可能在 SwiftUI body 中被呼叫，不能在此時改變被觀察的狀態
-    @ObservationIgnored private var browsers: [String: BrowserModel] = [:]
-    /// 建立新的瀏覽狀態後（下一個 run loop）遞增，讓側邊欄燈號重新讀取
-    private var browserRevision = 0
+    /// 各主機的連線狀態；沒有標籤頁開啟過的主機不在其中
+    private var states: [String: SessionState] = [:]
+    @ObservationIgnored private var monitors: [String: Task<Void, Never>] = [:]
+    /// 所有標籤頁的瀏覽狀態，用來同步資料夾變更
+    @ObservationIgnored private var browsers: [WeakBrowser] = []
     /// 各主機的側邊欄資料夾（F19）
     public private(set) var sidebar: [String: SidebarHostRecord]
     @ObservationIgnored private let sidebarStore: any SidebarStore
@@ -31,6 +32,10 @@ public final class HostListModel {
         self.pinned = defaults.stringArray(forKey: Self.pinnedKey) ?? []
         self.sidebarStore = sidebarStore
         self.sidebar = sidebarStore.load()
+    }
+
+    deinit {
+        for monitor in monitors.values { monitor.cancel() }
     }
 
     /// 重新讀取 `~/.ssh/config`（F1「設定檔變更後可手動重新載入」）
@@ -53,28 +58,59 @@ public final class HostListModel {
         defaults.set(pinned, forKey: Self.pinnedKey)
     }
 
-    /// 取得（必要時建立）該主機的瀏覽狀態
-    public func browser(for alias: String) -> BrowserModel {
-        if let existing = browsers[alias] { return existing }
+    // MARK: 瀏覽狀態（F20）
+
+    private struct WeakBrowser {
+        weak var browser: BrowserModel?
+    }
+
+    /// 為標籤頁建立瀏覽狀態。同一台主機的瀏覽狀態共用同一個 `HostSession`。
+    /// 可能在 SwiftUI body 中被呼叫，因此不同步改變被觀察的狀態
+    func makeBrowser(for alias: String) -> BrowserModel {
         let browser = BrowserModel(alias: alias, session: manager.session(for: alias),
                                    knownPlatform: manager.knownPlatform(for: alias))
-        browser.onConnected = { [weak self] home in self?.refreshFolders(alias, home: home) }
         browser.onAddToSidebar = { [weak self] path in self?.addFolder(path, for: alias) }
+        browser.onFilesChanged = { [weak self, weak browser] directory in
+            self?.refreshBrowsers(showing: directory, on: alias, except: browser)
+        }
         browser.start()
-        browsers[alias] = browser
-        Task { @MainActor [weak self] in self?.browserRevision += 1 }
+        browsers.removeAll { $0.browser == nil }
+        browsers.append(WeakBrowser(browser: browser))
+        monitor(alias)
         return browser
     }
 
-    /// 側邊欄燈號用；尚未建立瀏覽狀態的主機視為未連線
-    public func state(for alias: String) -> SessionState {
-        _ = browserRevision
-        return browsers[alias]?.sessionState ?? .disconnected
+    /// 遠端資料夾的內容由 App 變更後，重新整理所有停在該資料夾的標籤頁
+    public func refreshBrowsers(showing directory: RemotePath, on alias: String, except origin: BrowserModel? = nil) {
+        for browser in browsers.compactMap(\.browser) where browser.alias == alias && browser !== origin {
+            browser.refresh(ifShowing: directory)
+        }
     }
 
+    /// 觀察連線狀態。每台主機只觀察一次，與開了幾個標籤頁無關
+    private func monitor(_ alias: String) {
+        guard monitors[alias] == nil else { return }
+        let session = manager.session(for: alias)
+        monitors[alias] = Task { [weak self] in
+            for await state in await session.states() {
+                guard let self else { return }
+                self.apply(state, for: alias)
+            }
+        }
+    }
+
+    private func apply(_ state: SessionState, for alias: String) {
+        guard states[alias] != state else { return }
+        states[alias] = state
+        if case let .connected(home) = state { refreshFolders(alias, home: home) }
+    }
+
+    /// 側邊欄燈號用；沒有標籤頁開啟過的主機視為未連線
+    public func state(for alias: String) -> SessionState { states[alias] ?? .disconnected }
+
     public func platform(for alias: String) -> HostPlatform {
-        _ = browserRevision
-        return browsers[alias]?.platform ?? manager.knownPlatform(for: alias)
+        if case let .connected(home) = states[alias] { return home.platform }
+        return manager.knownPlatform(for: alias)
     }
 
     // MARK: 側邊欄資料夾（F19）
@@ -125,11 +161,6 @@ public final class HostListModel {
                 record.removed.append(stored)
             }
         }
-    }
-
-    /// 側邊欄點選資料夾：必要時連線，再前往
-    public func open(_ folder: SidebarFolder, for alias: String) {
-        browser(for: alias).navigate(to: folder.path)
     }
 
     /// 連線成功後在背景偵測常用資料夾（只讀取）

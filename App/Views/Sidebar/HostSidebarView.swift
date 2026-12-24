@@ -11,7 +11,7 @@ enum SidebarSelection: Hashable {
 /// 主機側邊欄（F1、F19）：釘選與全部主機兩組、連線狀態燈號；主機可展開列出常用資料夾（ADR-16）
 struct HostSidebarView: View {
     let hosts: HostListModel
-    @Bindable var window: WindowState
+    let window: WindowState
 
     var body: some View {
         List(selection: selection) {
@@ -38,19 +38,16 @@ struct HostSidebarView: View {
     /// 反白跟隨目前路徑：與某個資料夾完全相符時反白該資料夾，否則反白主機
     private var selection: Binding<SidebarSelection?> {
         Binding {
-            guard let alias = window.selectedAlias else { return nil }
-            let current = hosts.browser(for: alias).currentPath
+            guard let alias = window.tab.selectedAlias else { return nil }
+            let current = window.tab.browser(for: alias).currentPath
             if let folder = hosts.folder(matching: current, for: alias) { return .folder(alias, folder.path) }
             return .host(alias)
         } set: { newValue in
             switch newValue {
             case let .host(alias):
-                if window.selectedAlias != alias { window.selectedAlias = alias }
+                if window.tab.selectedAlias != alias { window.tab.select(alias) }
             case let .folder(alias, path):
-                window.selectedAlias = alias
-                if let folder = hosts.folders(for: alias).first(where: { $0.path == path }) {
-                    hosts.open(folder, for: alias)
-                }
+                window.tab.open(path, on: alias)
             case nil:
                 break
             }
@@ -78,12 +75,9 @@ struct HostSidebarView: View {
             .contextMenu {
                 let state = hosts.state(for: alias)
                 if state.isConnected {
-                    Button("中斷連線") { hosts.browser(for: alias).disconnect() }
+                    Button("中斷連線") { window.tab.browser(for: alias).disconnect() }
                 } else {
-                    Button("連線") {
-                        window.selectedAlias = alias
-                        hosts.browser(for: alias).connect()
-                    }
+                    Button("連線") { window.tab.select(alias) }
                 }
                 Button(hosts.isPinned(alias) ? "取消釘選" : "釘選") {
                     hosts.setPinned(!hosts.isPinned(alias), for: alias)

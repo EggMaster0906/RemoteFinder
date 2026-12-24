@@ -240,10 +240,11 @@ struct HostListModelTests {
 
     @Test func reloadPicksUpConfigChangesAndKeepsBrowsers() throws {
         let (model, _, config) = try makeModel()
+        let tab = BrowserTab(hosts: model)
         model.reload()
         model.setPinned(true, for: "beta")
-        let browser = model.browser(for: "alpha")
-        #expect(model.browser(for: "alpha") === browser)
+        let browser = tab.browser(for: "alpha")
+        #expect(tab.browser(for: "alpha") === browser)
         #expect(model.state(for: "beta") == .disconnected)
 
         try "Host alpha\nHost delta\n".write(to: config, atomically: true, encoding: .utf8)
@@ -252,6 +253,6 @@ struct HostListModelTests {
         // 已移除的釘選不顯示，但保留紀錄
         #expect(model.pinnedAliases.isEmpty)
         #expect(model.pinned == ["beta"])
-        #expect(model.browser(for: "alpha") === browser)
+        #expect(tab.browser(for: "alpha") === browser)
     }
 }

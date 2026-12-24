@@ -24,7 +24,7 @@ public struct BrowserBanner: Equatable, Sendable, Identifiable {
     public static func == (a: Self, b: Self) -> Bool { a.kind == b.kind && a.message == b.message }
 }
 
-/// 一台主機的瀏覽狀態（F3、F4、F5、F11）。UI 只負責呈現與轉送操作。
+/// 一個標籤頁中一台主機的瀏覽狀態（F3、F4、F5、F11）。UI 只負責呈現與轉送操作。
 @MainActor
 @Observable
 public final class BrowserModel {
@@ -67,8 +67,8 @@ public final class BrowserModel {
 
     /// 開啟檔案（非資料夾）的處理者；App 設定為「下載至快取並以預設 App 開啟」（F8）
     @ObservationIgnored public var onOpenFile: ((BrowserRow) -> Void)?
-    /// 每次連線成功（含重連）時呼叫，參數為家目錄；側邊欄據此偵測常用資料夾（F19）
-    @ObservationIgnored public var onConnected: ((RemotePath) -> Void)?
+    /// 檔案操作（F14–F16）變更資料夾內容後呼叫；用來同步其他標籤頁（F20）
+    @ObservationIgnored public var onFilesChanged: ((RemotePath) -> Void)?
     /// 「加入側邊欄」的處理者（F19）
     @ObservationIgnored public var onAddToSidebar: ((RemotePath) -> Void)?
     /// 從側邊欄點選、尚未連線時要前往的資料夾
@@ -77,6 +77,8 @@ public final class BrowserModel {
     @ObservationIgnored private var loadedRows: [BrowserRow] = []
     @ObservationIgnored private var observer: Task<Void, Never>?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
+    /// 正在讀取的資料夾；沒有讀取中的資料夾時為 nil
+    @ObservationIgnored private var loadingPath: RemotePath?
     @ObservationIgnored private(set) var linkOpenTask: Task<Void, Never>?
     @ObservationIgnored private var loadGeneration = 0
 
@@ -145,7 +147,6 @@ public final class BrowserModel {
             if case .reconnecting = banner?.kind { banner = nil }
             platform = home.platform
             homePath = home
-            if previous != state { onConnected?(home) }
             if let pending = pendingPath {
                 // 從側邊欄點選的資料夾；不存在時退回家目錄（首次連線）或停在原處
                 pendingPath = nil
@@ -209,13 +210,15 @@ public final class BrowserModel {
     }
 
     /// 雙擊或 ⌘↓。資料夾直接進入；檔案交給 `onOpenFile`；symlink 先 stat 判斷指向資料夾或檔案。回傳是否已處理。
+    /// - Parameter openDirectory: 取代「直接進入」的處理方式，例如在新標籤頁中打開
     @discardableResult
-    public func open(_ row: BrowserRow) -> Bool {
+    public func open(_ row: BrowserRow, openDirectory: ((RemotePath) -> Void)? = nil) -> Bool {
+        let openDirectory = openDirectory ?? { [weak self] in self?.open($0) }
         guard let item = row.item else { return false }
         linkOpenTask?.cancel()
         switch item.kind {
         case .directory:
-            open(item.path)
+            openDirectory(item.path)
             return true
         case .symlink:
             let path = item.path
@@ -226,7 +229,7 @@ public final class BrowserModel {
                     guard !Task.isCancelled, let self else { return }
                     self.linkOpenTask = nil
                     if target.kind == .directory {
-                        self.open(path)
+                        openDirectory(path)
                     } else {
                         self.onOpenFile?(row)
                     }
@@ -271,6 +274,13 @@ public final class BrowserModel {
     public func refresh() {
         guard let currentPath else { return }
         load(currentPath, history: history)
+    }
+
+    /// 資料夾內容已變更時重新整理。正在前往其他資料夾時不動作，避免取消該次導航
+    public func refresh(ifShowing directory: RemotePath) {
+        guard sessionState.isConnected, currentPath == directory,
+              loadingPath == nil || loadingPath == directory else { return }
+        refresh()
     }
 
     /// ⌘⇧G「前往資料夾」：解析失敗時拋出 `RemotePathError`，由對話框顯示；`~` 代表家目錄
@@ -388,9 +398,11 @@ public final class BrowserModel {
                 if let selected { load(directory, history: history, selecting: .path(selected)) }
                 else { refresh() }
             }
+            onFilesChanged?(directory)
         } catch {
             // 批次刪除可能已完成部分項目，刷新清單時保留原始錯誤。
             if currentPath == directory, sessionState.isConnected { load(directory, history: history, keepsBanner: true) }
+            onFilesChanged?(directory)
             showError(error)
         }
     }
@@ -417,6 +429,7 @@ public final class BrowserModel {
         let generation = loadGeneration
         loadTask?.cancel()
         isLoading = true
+        loadingPath = path
         let session = session
         loadTask = Task { [weak self] in
             do {
@@ -426,6 +439,7 @@ public final class BrowserModel {
             } catch {
                 guard let self, generation == self.loadGeneration else { return }
                 self.isLoading = false
+                self.loadingPath = nil
                 self.showError(error)
                 if let fallback {
                     var h = NavigationHistory()
@@ -441,6 +455,7 @@ public final class BrowserModel {
         loadGeneration += 1
         loadTask?.cancel()
         isLoading = false
+        loadingPath = nil
     }
 
     private func finishLoad(_ path: RemotePath, entries: [RemoteDirectoryEntry], history newHistory: NavigationHistory,
@@ -452,6 +467,7 @@ public final class BrowserModel {
         loadedRows = DirectoryListing.rows(from: entries)
         totalCount = loadedRows.count
         isLoading = false
+        loadingPath = nil
         if path != previous {
             // 回到上層時選取剛才所在的子資料夾（同 Finder）
             selection = Self.childOnTheWay(from: path, to: previous).map { [.path($0)] } ?? []

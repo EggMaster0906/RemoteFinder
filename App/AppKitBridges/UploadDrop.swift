@@ -4,12 +4,13 @@ import RemoteKitSession
 import RemoteKitTransfer
 
 enum UploadDrop {
-    static func enqueue(_ files: [URL], into directory: RemotePath, browser: BrowserModel,
+    static func enqueue(_ files: [URL], into directory: RemotePath, browser: BrowserModel, hosts: HostListModel,
                         transfers: TransferEngine, window: NSWindow) {
         let alias = browser.alias
         let session = browser.session
-        let onChange: @Sendable () async -> Void = { [weak browser] in
-            await refresh(browser, in: directory)
+        // 不綁定發起上傳的標籤頁：它可能在上傳完成前就關閉
+        let onChange: @Sendable () async -> Void = {
+            await hosts.refreshBrowsers(showing: directory, on: alias)
         }
         let prompt: @Sendable (UploadConflict) async throws -> UploadConflict.Resolution = { [weak window] in
             try await confirm($0, window: window)
@@ -24,11 +25,6 @@ enum UploadDrop {
                 }
             }
         }
-    }
-
-    private static func refresh(_ browser: BrowserModel?, in directory: RemotePath) {
-        guard let browser, browser.currentPath == directory else { return }
-        browser.refresh()
     }
 
     private static func confirm(_ conflict: UploadConflict, window: NSWindow?) async throws -> UploadConflict.Resolution {

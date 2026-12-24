@@ -1,11 +1,11 @@
 import Observation
 import RemoteKitSession
 
-/// 一個視窗的 UI 狀態：目前選取的主機與對話框。選單指令透過 focusedSceneValue 取得。
+/// 一個標籤頁（視窗）的 UI 狀態：瀏覽狀態與對話框。選單指令透過 focusedSceneValue 取得。
 @MainActor
 @Observable
 final class WindowState {
-    var selectedAlias: String?
+    let tab: BrowserTab
     @ObservationIgnored weak var fileList: FileListTableView.Coordinator?
     var isGoToFolderPresented = false
     var isDrivePromptPresented = false
@@ -13,4 +13,8 @@ final class WindowState {
     var isTrustSheetPresented = false
     /// 傳輸面板（F10）
     var isTransfersPresented = false
+
+    init(hosts: HostListModel) {
+        tab = BrowserTab(hosts: hosts)
+    }
 }

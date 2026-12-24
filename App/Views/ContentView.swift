@@ -7,15 +7,23 @@ struct ContentView: View {
     let previews: PreviewController
     let transfers: TransferEngine
     let transferList: TransferListModel
-    @State private var window = WindowState()
+    @State private var window: WindowState
+
+    init(hosts: HostListModel, previews: PreviewController, transfers: TransferEngine, transferList: TransferListModel) {
+        self.hosts = hosts
+        self.previews = previews
+        self.transfers = transfers
+        self.transferList = transferList
+        _window = State(initialValue: WindowState(hosts: hosts))
+    }
 
     var body: some View {
         NavigationSplitView {
             HostSidebarView(hosts: hosts, window: window)
                 .navigationSplitViewColumnWidth(min: 180, ideal: 220, max: 320)
         } detail: {
-            if let alias = window.selectedAlias {
-                FileBrowserView(browser: hosts.browser(for: alias), previews: previews, transfers: transfers, window: window)
+            if let alias = window.tab.selectedAlias {
+                FileBrowserView(browser: window.tab.browser(for: alias), previews: previews, transfers: transfers, window: window)
                     .id(alias)
             } else {
                 ContentUnavailableView {
@@ -42,15 +50,6 @@ struct ContentView: View {
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(200))
                 window.isTransfersPresented = true
-            }
-        }
-        .onChange(of: window.selectedAlias) { _, alias in
-            guard let alias else { return }
-            let browser = hosts.browser(for: alias)
-            // 點選主機即連線（§1「點進去像 Finder 一樣瀏覽」）；已連線或連線中則不動作
-            switch browser.sessionState {
-            case .disconnected, .failed: browser.connect()
-            default: break
             }
         }
     }
