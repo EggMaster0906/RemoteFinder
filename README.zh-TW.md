@@ -52,7 +52,7 @@ docker compose -f docker/compose.yaml up -d --build
 docker compose -f docker/compose.yaml down
 ```
 
-架構、功能規格、開發進度與決策紀錄見 [開發計畫](docs/DEVELOPMENT_PLAN.md)。
+各開發階段的實作筆記與技術決策見 [docs/ADR](docs/ADR/)。
 
 ## 授權
 

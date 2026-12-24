@@ -59,7 +59,7 @@ docker compose -f docker/compose.yaml up -d --build
 docker compose -f docker/compose.yaml down
 ```
 
-For the architecture, feature specifications, progress, and decision records, see the [development plan](docs/DEVELOPMENT_PLAN.md) (in Traditional Chinese).
+For implementation notes and technical decisions from each development phase, see [docs/ADR](docs/ADR/) (in Traditional Chinese).
 
 ## License
 
