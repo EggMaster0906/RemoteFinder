@@ -13,12 +13,37 @@ struct BrowserCommands: Commands {
     let hosts: HostListModel
     let previews: PreviewController
     let transfers: TransferEngine
+    let coordinator: TabCoordinator
+    @Environment(\.openWindow) private var openWindow
     @FocusedValue(\.browser) private var browser
     @FocusedValue(\.windowState) private var window
 
     private var isConnected: Bool { browser?.sessionState.isConnected ?? false }
 
     var body: some Commands {
+        // 標籤頁與視窗（F20）
+        CommandGroup(replacing: .newItem) {
+            Button("新增標籤頁") {
+                coordinator.openWindow = openWindow
+                coordinator.openTab(coordinator.front?.tab.destination(), from: coordinator.front)
+            }
+            .keyboardShortcut("t", modifiers: .command)
+            Button("新增視窗") {
+                coordinator.openWindow = openWindow
+                coordinator.openWindow(coordinator.front?.tab.destination())
+            }
+            .keyboardShortcut("n", modifiers: .command)
+            Divider()
+        }
+        CommandGroup(replacing: .saveItem) {
+            Button("關閉標籤頁") { coordinator.closeTab(NSApp.keyWindow) }
+                .keyboardShortcut("w", modifiers: .command)
+            Button("關閉視窗") { coordinator.closeWindow(NSApp.keyWindow) }
+                .keyboardShortcut("w", modifiers: [.command, .shift])
+            Button("關閉所有視窗") { coordinator.closeAllWindows() }
+                .keyboardShortcut("w", modifiers: [.command, .option])
+        }
+
         // 檔案
         CommandGroup(after: .newItem) {
             Button("下載") {

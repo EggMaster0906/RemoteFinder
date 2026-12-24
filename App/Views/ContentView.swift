@@ -7,14 +7,18 @@ struct ContentView: View {
     let previews: PreviewController
     let transfers: TransferEngine
     let transferList: TransferListModel
+    private let request: UUID?
     @State private var window: WindowState
+    @Environment(\.openWindow) private var openWindow
 
-    init(hosts: HostListModel, previews: PreviewController, transfers: TransferEngine, transferList: TransferListModel) {
+    init(hosts: HostListModel, previews: PreviewController, transfers: TransferEngine, transferList: TransferListModel,
+         coordinator: TabCoordinator, request: UUID?) {
         self.hosts = hosts
         self.previews = previews
         self.transfers = transfers
         self.transferList = transferList
-        _window = State(initialValue: WindowState(hosts: hosts))
+        self.request = request
+        _window = State(initialValue: WindowState(hosts: hosts, coordinator: coordinator))
     }
 
     var body: some View {
@@ -44,6 +48,11 @@ struct ContentView: View {
             }
         }
         .focusedSceneValue(\.windowState, window)
+        .background(TabWindowAttachment(state: window, request: request, toolTip: toolTip))
+        .onAppear {
+            window.coordinator.openWindow = openWindow
+            window.coordinator.start(window, request: request)
+        }
         .onChange(of: transferList.additions) { old, new in
             guard new > old, !window.isTransfersPresented else { return }
             // 由選單或右鍵選單觸發時，等選單收起後再打開，否則 popover 不會出現
@@ -52,5 +61,11 @@ struct ContentView: View {
                 window.isTransfersPresented = true
             }
         }
+    }
+    /// 標籤頁的說明：主機與完整路徑，用來分辨同名資料夾
+    private var toolTip: String? {
+        guard let alias = window.tab.selectedAlias else { return nil }
+        guard let path = window.tab.browser(for: alias).currentPath else { return alias }
+        return "\(alias):\(path.displayString)"
     }
 }

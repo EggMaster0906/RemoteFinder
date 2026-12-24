@@ -1,3 +1,4 @@
+import AppKit
 import Observation
 import RemoteKitSession
 
@@ -6,6 +7,9 @@ import RemoteKitSession
 @Observable
 final class WindowState {
     let tab: BrowserTab
+    @ObservationIgnored let coordinator: TabCoordinator
+    @ObservationIgnored weak var window: NSWindow?
+    @ObservationIgnored var responder: TabWindowResponder?
     @ObservationIgnored weak var fileList: FileListTableView.Coordinator?
     var isGoToFolderPresented = false
     var isDrivePromptPresented = false
@@ -14,7 +18,20 @@ final class WindowState {
     /// 傳輸面板（F10）
     var isTransfersPresented = false
 
-    init(hosts: HostListModel) {
+    init(hosts: HostListModel, coordinator: TabCoordinator) {
         tab = BrowserTab(hosts: hosts)
+        self.coordinator = coordinator
+    }
+
+    /// 是否為最前面的標籤頁
+    var isFront: Bool { coordinator.front === self }
+
+    /// 回到剛開啟 App 時的畫面
+    func returnToHostChooser() {
+        isGoToFolderPresented = false
+        isDrivePromptPresented = false
+        isTrustSheetPresented = false
+        isTransfersPresented = false
+        tab.reset()
     }
 }
