@@ -9,6 +9,7 @@ The app interface is currently in Traditional Chinese only.
 ## Features
 
 - Browse remote folders with sortable columns, a breadcrumb bar, and back/forward history. On Windows hosts, you can also switch drives.
+- Open several folders or hosts in tabs with Command-T, as in Finder. Tabs on the same host share one SSH connection.
 - Pin the hosts you use most to the sidebar, or add shortcuts to remote folders.
 - Preview files with Quick Look, or double-click to open a read-only copy in the default app.
 - Drag files and folders between Finder and RemoteFinder. The transfer panel shows progress and lets you cancel transfers or retry failed ones.
