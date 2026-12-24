@@ -13,6 +13,8 @@ struct FileListTableView: NSViewRepresentable {
     let previews: PreviewController
     let transfers: TransferEngine
     let windowState: WindowState
+    /// 選取預取只跟隨最前面的標籤頁；成為最前面時會重新更新
+    let isFront: Bool
 
     func makeCoordinator() -> Coordinator { Coordinator() }
 
@@ -175,7 +177,12 @@ struct FileListTableView: NSViewRepresentable {
                 applySelection(browser.selection, scroll: false)
                 quickLook.selectionDidChange()
             }
-            previews.selectionChanged(browser.selectedRows, in: browser)
+            prefetchSelection()
+        }
+
+        private func prefetchSelection() {
+            guard let browser, windowState?.isFront == true else { return }
+            previews?.selectionChanged(browser.selectedRows, in: browser)
         }
 
         private func applySelection(_ selection: Set<BrowserRow.ID>, scroll: Bool) {
@@ -428,7 +435,7 @@ struct FileListTableView: NSViewRepresentable {
         func tableViewSelectionDidChange(_ notification: Notification) {
             guard !isApplyingSelection, let table, let browser else { return }
             browser.selection = Set(table.selectedRowIndexes.compactMap { rows.indices.contains($0) ? rows[$0].id : nil })
-            previews?.selectionChanged(browser.selectedRows, in: browser)
+            prefetchSelection()
             quickLook.selectionDidChange()
         }
 

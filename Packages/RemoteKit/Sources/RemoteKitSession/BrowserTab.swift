@@ -52,7 +52,9 @@ public final class BrowserTab {
     public func select(_ alias: String) {
         if selectedAlias != alias { selectedAlias = alias }
         let browser = browser(for: alias)
-        switch browser.sessionState {
+        // 以共用的連線狀態判斷：新建立的瀏覽狀態尚未收到狀態，
+        // 若主機正在等待指紋確認，多連線一次會讓確認視窗重複跳出
+        switch hosts.state(for: alias) {
         case .disconnected, .failed: browser.connect()
         default: break
         }

@@ -54,7 +54,8 @@ struct ContentView: View {
             window.coordinator.start(window, request: request)
         }
         .onChange(of: transferList.additions) { old, new in
-            guard new > old, !window.isTransfersPresented else { return }
+            // 傳輸由所有標籤頁共用；只在最前面的標籤頁打開面板
+            guard new > old, window.isFront, !window.isTransfersPresented else { return }
             // 由選單或右鍵選單觸發時，等選單收起後再打開，否則 popover 不會出現
             Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(200))

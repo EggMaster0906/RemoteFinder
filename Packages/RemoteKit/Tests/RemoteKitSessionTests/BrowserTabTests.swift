@@ -66,6 +66,20 @@ struct BrowserTabTests {
         await hosts.disconnectAll()
     }
 
+    @Test func newTabDoesNotReconnectHostAwaitingTrust() async throws {
+        let (hosts, transport) = try await makeHosts()
+        let challenge = HostKeyChallenge(alias: "alpha", hostPattern: "192.0.2.1", key: testKey(), otherKnownTypes: [])
+        await transport.script(connect: [.failure(HostKeyError.unknown(challenge))])
+        let first = BrowserTab(hosts: hosts), second = BrowserTab(hosts: hosts)
+        first.select("alpha")
+        #expect(await eventually { await MainActor.run { hosts.state(for: "alpha") == .awaitingTrust(challenge) } })
+        second.select("alpha")
+        let b = second.browser(for: "alpha")
+        #expect(await eventually { await MainActor.run { b.sessionState == .awaitingTrust(challenge) } })
+        #expect(await transport.connectCount == 1)
+        await hosts.disconnectAll()
+    }
+
     @Test func newTabStartsAtHomeAndInheritsDisplaySettings() async throws {
         let (hosts, _) = try await makeHosts()
         let source = BrowserTab(hosts: hosts)

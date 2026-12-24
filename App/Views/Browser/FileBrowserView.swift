@@ -10,6 +10,13 @@ struct FileBrowserView: View {
     let previews: PreviewController
     let transfers: TransferEngine
     @Bindable var window: WindowState
+    /// 這次確認要求已自動顯示過；使用者取消後切換標籤頁不再重複跳出
+    @State private var didPromptTrust = false
+
+    private struct TrustPrompt: Equatable {
+        let state: SessionState
+        let isFront: Bool
+    }
 
     var body: some View {
         content
@@ -31,11 +38,16 @@ struct FileBrowserView: View {
             .sheet(isPresented: $window.isDrivePromptPresented) {
                 DrivePromptSheet(browser: browser) { window.isDrivePromptPresented = false }
             }
-            .onChange(of: browser.sessionState, initial: true) { _, state in
-                if case .awaitingTrust = state {
+            // 同一台主機可能開在多個標籤頁：只在最前面的標籤頁顯示指紋確認
+            .onChange(of: TrustPrompt(state: browser.sessionState, isFront: window.isFront), initial: true) { _, prompt in
+                guard case .awaitingTrust = prompt.state else {
+                    didPromptTrust = false
+                    if window.isTrustSheetPresented { window.isTrustSheetPresented = false }
+                    return
+                }
+                if prompt.isFront, !didPromptTrust {
+                    didPromptTrust = true
                     window.isTrustSheetPresented = true
-                } else if window.isTrustSheetPresented {
-                    window.isTrustSheetPresented = false
                 }
             }
     }
@@ -57,7 +69,8 @@ struct FileBrowserView: View {
                     BannerView(banner: banner, onRetry: retryAction(for: banner), onDismiss: browser.dismissBanner)
                     Divider()
                 }
-                FileListTableView(browser: browser, previews: previews, transfers: transfers, windowState: window)
+                FileListTableView(browser: browser, previews: previews, transfers: transfers, windowState: window,
+                                  isFront: window.isFront)
                     .overlay { emptyState }
                 Divider()
                 PathBar(browser: browser)
