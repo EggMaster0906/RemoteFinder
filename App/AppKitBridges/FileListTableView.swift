@@ -248,9 +248,9 @@ struct FileListTableView: NSViewRepresentable {
         func tableView(_ tableView: NSTableView, acceptDrop info: any NSDraggingInfo, row: Int,
                        dropOperation operation: NSTableView.DropOperation) -> Bool {
             guard let (directory, files) = uploadTarget(info, row: row, operation: operation),
-                  let browser, let window = tableView.window, let hosts = windowState?.tab.hosts,
-                  let transfers = dragOut?.transfers else { return false }
-            UploadDrop.enqueue(files, into: directory, browser: browser, hosts: hosts, transfers: transfers, window: window)
+                  let browser, let windowState, let transfers = dragOut?.transfers else { return false }
+            UploadDrop.enqueue(files, into: directory, browser: browser, hosts: windowState.tab.hosts, transfers: transfers,
+                               coordinator: windowState.coordinator)
             return true
         }
 

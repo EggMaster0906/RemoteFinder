@@ -25,6 +25,17 @@ final class TabCoordinator {
     /// 最前面的標籤頁。傳輸面板、指紋確認與預取只跟隨它
     var front: WindowState? { states.first }
 
+    /// 最前面標籤頁的視窗；沒有視窗時等到下次開啟
+    func frontWindow() async throws -> NSWindow {
+        for await window in Observations({ self.front?.window }) {
+            guard let window else { continue }
+            // 新視窗在登記後才顯示
+            while !window.isVisible, !window.isMiniaturized { try await Task.sleep(for: .milliseconds(50)) }
+            return window
+        }
+        throw CancellationError()
+    }
+
     // MARK: 開啟
 
     /// 在 `source` 右邊開新標籤頁並切過去；沒有來源視窗時開新視窗
