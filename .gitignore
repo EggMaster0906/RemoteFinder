@@ -1,0 +1,26 @@
+# Agent 規範（本機專用，不進版控）
+CLAUDE.md
+AGENTS.md
+.claude/
+
+# macOS
+.DS_Store
+
+# Xcode（由 XcodeGen 產生）
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+DerivedData/
+*.xcresult
+
+# Swift Package Manager（Package.resolved 要進版控，不在此排除）
+.build/
+.swiftpm/
+
+# 建置與發佈產物
+build/
+*.dmg
+*.xcarchive
+
+# 整合測試產生的金鑰（公鑰另行以 fixture 提交）
+docker/keys/

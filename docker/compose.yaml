@@ -1,0 +1,9 @@
+# 整合測試 sshd：只綁 127.0.0.1:2222。首次使用前先執行 docker/setup.sh。
+services:
+  sshd:
+    build: .
+    image: remotefinder-test-sshd:1
+    container_name: remotefinder-test-sshd
+    ports:
+      - "127.0.0.1:2222:22"
+    restart: "no"

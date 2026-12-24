@@ -1,0 +1,14 @@
+Port 22
+HostKey /etc/ssh/keys/ssh_host_ed25519_key
+PermitRootLogin no
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PubkeyAuthentication yes
+AuthorizedKeysFile /etc/ssh/keys/authorized_keys
+StrictModes no
+Subsystem sftp internal-sftp
+LogLevel VERBOSE
+# 整合測試會平行建立大量連線，避免被預設的 10:30:100 限流
+MaxStartups 200
+# host key 拒絕測試會在認證前斷線，OpenSSH 9.8+ 會因此封鎖來源 IP（僅測試用 sshd 關閉）
+PerSourcePenalties no
