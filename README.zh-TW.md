@@ -52,8 +52,6 @@ docker compose -f docker/compose.yaml up -d --build
 docker compose -f docker/compose.yaml down
 ```
 
-各開發階段的實作筆記與技術決策見 [docs/ADR](docs/ADR/)。
-
 ## 授權
 
 RemoteFinder 採用 [MIT 授權](LICENSE)。使用的第三方軟體與其授權條款見 [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt)。

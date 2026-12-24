@@ -3,6 +3,9 @@ CLAUDE.md
 AGENTS.md
 .claude/
 
+# 開發文件（另由私有儲存庫管理）
+docs/
+
 # macOS
 .DS_Store
 

@@ -4,7 +4,7 @@ English | [繁體中文](README.zh-TW.md)
 
 RemoteFinder is a native SFTP file browser for macOS. It reads the host aliases in your `~/.ssh/config`, so you can open remote folders, press Space to preview files, and drag files to and from Finder.
 
-The app interface and the project documentation are currently in Traditional Chinese only.
+The app interface is currently in Traditional Chinese only.
 
 ## Features
 
@@ -58,8 +58,6 @@ docker compose -f docker/compose.yaml up -d --build
 (cd Packages/RemoteKit && RUN_INTEGRATION=1 swift test)
 docker compose -f docker/compose.yaml down
 ```
-
-For implementation notes and technical decisions from each development phase, see [docs/ADR](docs/ADR/) (in Traditional Chinese).
 
 ## License
 
