@@ -198,7 +198,12 @@ struct FileListTableView: NSViewRepresentable {
         @objc func doubleClicked(_ sender: NSTableView) {
             let row = sender.clickedRow
             guard rows.indices.contains(row), let browser else { return }
-            if !browser.open(rows[row]) { NSSound.beep() }
+            // ⌘ 加雙擊：在新標籤頁中打開資料夾（同 Finder）
+            var openDirectory: ((RemotePath) -> Void)?
+            if NSApp.currentEvent?.modifierFlags.contains(.command) == true {
+                openDirectory = { [weak windowState, alias = browser.alias] in windowState?.openInNewTabs([$0], on: alias) }
+            }
+            if !browser.open(rows[row], openDirectory: openDirectory) { NSSound.beep() }
         }
 
         // MARK: 拖曳：到 Finder 下載（F9）、資料夾到側邊欄（F19）
@@ -349,6 +354,12 @@ struct FileListTableView: NSViewRepresentable {
                 menu.addItem(MenuAction.item("打開") { [weak browser] in
                     guard let browser, !browser.open(targets[0]) else { return }
                     NSSound.beep()
+                })
+            }
+            if !targets.isEmpty, targets.allSatisfy(\.isDirectory) {
+                let paths = targets.compactMap { $0.item?.path }
+                menu.addItem(MenuAction.item("在新標籤頁中打開") { [weak windowState, alias = browser.alias] in
+                    windowState?.openInNewTabs(paths, on: alias)
                 })
             }
             let folders = targets.isEmpty ? (browser.currentPath.map { [$0] } ?? [])

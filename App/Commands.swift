@@ -46,6 +46,13 @@ struct BrowserCommands: Commands {
 
         // 檔案
         CommandGroup(after: .newItem) {
+            Button("在新標籤頁中打開") {
+                guard let browser else { return }
+                window?.openInNewTabs(browser.selectedRows.compactMap { $0.item?.path }, on: browser.alias)
+            }
+            .disabled(!isConnected || browser?.selectedRows.isEmpty != false ||
+                      browser?.selectedRows.allSatisfy(\.isDirectory) != true)
+
             Button("下載") {
                 if let browser { Downloader.download(Downloader.downloadable(browser.selectedRows), from: browser, transfers: transfers) }
             }

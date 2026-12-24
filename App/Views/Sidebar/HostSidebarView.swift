@@ -73,6 +73,10 @@ struct HostSidebarView: View {
         HostRow(alias: alias, platform: hosts.platform(for: alias), state: hosts.state(for: alias))
             .tag(SidebarSelection.host(alias))
             .contextMenu {
+                Button("在新標籤頁中打開") {
+                    window.coordinator.openTab(window.tab.destination(on: alias), from: window)
+                }
+                Divider()
                 let state = hosts.state(for: alias)
                 if state.isConnected {
                     Button("中斷連線") { window.tab.browser(for: alias).disconnect() }
@@ -100,7 +104,9 @@ struct HostSidebarView: View {
             .help(folder.path.displayString)
             .tag(SidebarSelection.folder(alias, folder.path))
             .contextMenu {
+                Button("在新標籤頁中打開") { window.openInNewTabs([folder.path], on: alias) }
                 if folder.isRemovable {
+                    Divider()
                     Button("從側邊欄移除") { hosts.removeFolder(folder, for: alias) }
                 }
             }
